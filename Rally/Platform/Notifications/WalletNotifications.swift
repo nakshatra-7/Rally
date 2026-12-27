@@ -12,7 +12,7 @@ enum WalletNotifications {
     }
 
     @MainActor static func refresh(_ context: ModelContext) {
-        guard context.container === Ledger.container else { return }
+        guard !AppContainer.isTestRun, context.container === Ledger.container else { return }
         let center = UNUserNotificationCenter.current()
         guard let records = try? context.fetch(FetchDescriptor<WalletRecord>()),
               let items = try? context.fetch(FetchDescriptor<Payment>()) else { return }

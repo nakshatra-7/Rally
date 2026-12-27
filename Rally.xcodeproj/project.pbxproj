@@ -6,12 +6,26 @@
 	objectVersion = 71;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		B00000000000000000000004 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000005; remoteInfo = Rally; };
+		C00000000000000000000004 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000005; remoteInfo = Rally; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		B00000000000000000000005 = {isa = PBXTargetDependency; target = A00000000000000000000005; targetProxy = B00000000000000000000004; };
+		C00000000000000000000005 = {isa = PBXTargetDependency; target = A00000000000000000000005; targetProxy = C00000000000000000000004; };
+/* End PBXTargetDependency section */
+
 /* Begin PBXFileReference section */
 		A00000000000000000000007 /* Rally.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Rally.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000000000000000000002 /* RallyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = RallyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000000002 /* RallyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = RallyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A00000000000000000000006 /* Rally */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Rally; sourceTree = "<group>"; };
+		B00000000000000000000003 /* RallyTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = RallyTests; sourceTree = "<group>"; };
+		C00000000000000000000003 /* RallyUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = RallyUITests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -22,6 +36,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B00000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C00000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -29,6 +45,8 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000006 /* Rally */,
+				C00000000000000000000003 /* RallyUITests */,
+				B00000000000000000000003 /* RallyTests */,
 				A00000000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -37,6 +55,8 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000007 /* Rally.app */,
+				C00000000000000000000002 /* RallyUITests */,
+				B00000000000000000000002 /* RallyTests */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -64,6 +84,30 @@
 			productReference = A00000000000000000000007 /* Rally.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B00000000000000000000001 /* RallyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B00000000000000000000009;
+			buildPhases = (B00000000000000000000006, B00000000000000000000007, B00000000000000000000008,);
+			buildRules = ();
+			dependencies = (B00000000000000000000005,);
+			fileSystemSynchronizedGroups = (B00000000000000000000003,);
+			name = RallyTests;
+			productName = RallyTests;
+			productReference = B00000000000000000000002;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		C00000000000000000000001 /* RallyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000000000000000000009;
+			buildPhases = (C00000000000000000000006, C00000000000000000000007, C00000000000000000000008,);
+			buildRules = ();
+			dependencies = (C00000000000000000000005,);
+			fileSystemSynchronizedGroups = (C00000000000000000000003,);
+			name = RallyUITests;
+			productName = RallyUITests;
+			productReference = C00000000000000000000002;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -87,6 +131,8 @@
 			projectRoot = "";
 			targets = (
 				A00000000000000000000005 /* Rally */,
+				C00000000000000000000001 /* RallyUITests */,
+				B00000000000000000000001 /* RallyTests */,
 			);
 		};
 /* End PBXProject section */
@@ -99,6 +145,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B00000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C00000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -109,6 +157,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B00000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C00000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -185,6 +235,60 @@
 			};
 			name = Release;
 		};
+		B00000000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = in.nakshatragajbhiye.personalwallet.RallyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Rally.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Rally";
+			};
+			name = Debug;
+		};
+		B00000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = in.nakshatragajbhiye.personalwallet.RallyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Rally.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Rally";
+			};
+			name = Release;
+		};
+		C00000000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = in.nakshatragajbhiye.personalwallet.RallyUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Rally;
+			};
+			name = Debug;
+		};
+		C00000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = in.nakshatragajbhiye.personalwallet.RallyUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Rally;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -206,6 +310,8 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B00000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000010, B00000000000000000000011,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C00000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000010, C00000000000000000000011,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = A00000000000000000000001 /* Project object */;

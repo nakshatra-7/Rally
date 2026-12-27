@@ -2,15 +2,16 @@ import Foundation
 import SwiftData
 
 @MainActor enum AppContainer {
-    static let store: ModelContainer? = {
+    static var isTestRun: Bool {
         #if DEBUG && targetEnvironment(simulator)
         let process = ProcessInfo.processInfo
-        if process.arguments.contains("-RallyUITests") || process.environment["XCTestConfigurationFilePath"] != nil {
-            return try? Ledger.makeStore(inMemory: true)
-        }
+        return process.arguments.contains("-RallyUITests") || process.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        return false
         #endif
-        return Ledger.container
-    }()
+    }
+
+    static let store = isTestRun ? try? Ledger.makeStore(inMemory: true) : Ledger.container
 }
 
 /// The intent and the manual import screen share the same recording pipeline.
@@ -20,7 +21,8 @@ import SwiftData
         let record = RecordTransaction(repository: SwiftDataTransactionRepository(context: context))
         let outcome = try record(text, source: source)
         #if os(iOS)
-        if case .recorded(_, true) = outcome, source != "Pasted alert", context.container === container {
+        if case .recorded(_, true) = outcome, source != "Pasted alert",
+           !AppContainer.isTestRun, context.container === container {
             WalletNotifications.review()
         }
         #endif
