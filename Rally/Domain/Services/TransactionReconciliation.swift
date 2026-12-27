@@ -1,38 +1,43 @@
 import Foundation
 
-extension Payment: MatchablePayment {
-    var linkedAccountID: UUID? { account?.id }
+/// The domain changes links in place. The repository owns persistence and rollback.
+protocol ReconcilablePayment: AnyObject, MatchablePayment, RefundablePayment {
+    var kind: Kind { get set }
+    var originalID: UUID? { get set }
+    var previousType: String? { get set }
+    var type: String { get set }
+    var groupID: UUID? { get set }
+    var payer: Int { get set }
+    var receiver: Int? { get set }
+    var peerID: UUID? { get set }
+    var mergedIntoID: UUID? { get set }
+    var skipMatching: Bool { get set }
+    var reviewedCredit: Bool { get }
+    var funded: Paise { get }
+}
+
+extension ReconcilablePayment {
     var freeToMatch: Bool {
         !possibleDuplicate && groupID == nil && originalID == nil && peerID == nil
     }
 }
 
-struct RepaymentMatch: Identifiable {
-    let group: SplitGroup
-    let from: Int
-    let to: Int
-    let limit: Paise
-    let nameMatch: Bool
-    var id: String { "\(group.id)-\(from)-\(to)" }
-    var title: String { "\(group.name) · \(group.members[from]) → \(group.members[to])" }
-}
-
 enum Intelligence {
-    static func duplicateTargets(_ item: Payment, in items: [Payment]) -> [Payment] {
+    static func duplicateTargets<P: ReconcilablePayment>(_ item: P, in items: [P]) -> [P] {
         guard item.possibleDuplicate, item.mergedIntoID == nil else { return [] }
         return items.filter {
-            !$0.possibleDuplicate && $0.compatible(with: item, accountID: item.account?.id)
+            !$0.possibleDuplicate && $0.compatible(with: item, accountID: item.linkedAccountID)
                 && ($0.resembles(item) || (!item.reference.isEmpty && $0.reference == item.reference))
         }
     }
 
-    static func merge(_ item: Payment, into target: Payment, in items: [Payment]) throws {
+    static func merge<P: ReconcilablePayment>(_ item: P, into target: P, in items: [P]) throws {
         guard duplicateTargets(item, in: items).contains(where: { $0.id == target.id }) else { throw LedgerError.invalid }
         item.mergedIntoID = target.id
         reconcile(target, in: items)
     }
 
-    static func purchases(for credit: Payment, in items: [Payment], automatic: Bool = false) -> [Payment] {
+    static func purchases<P: ReconcilablePayment>(for credit: P, in items: [P], automatic: Bool = false) -> [P] {
         guard credit.freeToMatch, credit.kind.isReturn || credit.kind == .credit else { return [] }
         let book = ReturnBook(items)
         let evidence = credit.originalReference.isEmpty ? credit.reference : credit.originalReference
@@ -42,14 +47,14 @@ enum Intelligence {
             guard purchase.kind == .purchase, purchase.payer == 0, !purchase.possibleDuplicate,
                   purchase.peerID == nil,
                   purchase.recordedAt == purchase.date || credit.recordedAt == credit.date ||
-                      Month.calendar.startOfDay(for: purchase.date) <= Month.calendar.startOfDay(for: credit.date),
+                      ReportingCalendar.calendar.startOfDay(for: purchase.date) <= ReportingCalendar.calendar.startOfDay(for: credit.date),
                   purchase.funded - book.returned(purchase) >= credit.amount,
                   credit.kind != .reversal || purchase.amount == credit.amount else { return false }
             if !automatic { return true }
             guard credit.kind.isReturn, !credit.skipMatching,
-                  purchase.account == nil || credit.account == nil || purchase.account?.id == credit.account?.id,
+                  purchase.linkedAccountID == nil || credit.linkedAccountID == nil || purchase.linkedAccountID == credit.linkedAccountID,
                   purchase.wallet.isEmpty || credit.wallet.isEmpty || purchase.wallet == credit.wallet ||
-                      (credit.account != nil && purchase.account?.id == credit.account?.id),
+                      (credit.linkedAccountID != nil && purchase.linkedAccountID == credit.linkedAccountID),
                   credit.orderID.isEmpty || purchase.orderID.isEmpty || credit.orderID == purchase.orderID,
                   credit.originalReference.isEmpty || purchase.reference.isEmpty || credit.originalReference == purchase.reference
             else { return false }
@@ -58,7 +63,7 @@ enum Intelligence {
         }.sorted { $0.date > $1.date }
     }
 
-    static func link(_ credit: Payment, to purchase: Payment, in items: [Payment]) throws {
+    static func link<P: ReconcilablePayment>(_ credit: P, to purchase: P, in items: [P]) throws {
         guard purchases(for: credit, in: items).contains(where: { $0.id == purchase.id }) else { throw LedgerError.invalid }
         if credit.kind == .credit {
             credit.previousType = credit.type
@@ -67,7 +72,7 @@ enum Intelligence {
         credit.originalID = purchase.id
     }
 
-    static func reconcile(_ item: Payment, in items: [Payment]) {
+    static func reconcile<P: ReconcilablePayment>(_ item: P, in items: [P]) {
         guard !item.possibleDuplicate, !item.skipMatching, item.originalID == nil, item.peerID == nil else { return }
         if item.kind.isReturn || item.kind == .purchase {
             var references = Set(items.filter { $0.mergedIntoID == item.id }.map(\.reference))
@@ -89,15 +94,15 @@ enum Intelligence {
         }
 
         // Pair two posted legs only when the user owns both accounts.
-        guard item.freeToMatch, !item.reference.isEmpty, item.account != nil else { return }
+        guard item.freeToMatch, !item.reference.isEmpty, item.linkedAccountID != nil else { return }
         let candidates = items.filter {
             $0.freeToMatch && !$0.skipMatching && $0.reference == item.reference && $0.amount == item.amount
-                && $0.account != nil && ($0.kind == .credit || [.unclear, .purchase, .transfer].contains($0.kind))
+                && $0.linkedAccountID != nil && ($0.kind == .credit || [.unclear, .purchase, .transfer].contains($0.kind))
         }
         guard candidates.count == 2, candidates.contains(where: { $0.id == item.id }),
               let credit = candidates.first(where: { $0.kind == .credit && !$0.reviewedCredit }),
               let debit = candidates.first(where: { [.unclear, .purchase, .transfer].contains($0.kind) }),
-              credit.account?.id != debit.account?.id, ReturnBook(items).returned(debit) == 0 else { return }
+              credit.linkedAccountID != debit.linkedAccountID, ReturnBook(items).returned(debit) == 0 else { return }
         for leg in candidates {
             leg.previousType = leg.type
             leg.peerID = leg.id == credit.id ? debit.id : credit.id
@@ -105,45 +110,7 @@ enum Intelligence {
         }
     }
 
-    static func repayments(_ item: Payment, groups: [SplitGroup], items: [Payment]) -> [RepaymentMatch] {
-        guard item.freeToMatch, [.credit, .unclear, .purchase].contains(item.kind),
-              item.method != "Group", item.method != "Card", ReturnBook(items).returned(item) == 0 else { return [] }
-        let incoming = item.kind == .credit
-        var results: [RepaymentMatch] = []
-        for group in groups where !group.archived {
-            let balances = group.balances(items)
-            let direct = group.directPayments ? GroupLedger(group, payments: items).direct : []
-            for i in group.members.indices.dropFirst() {
-                let from = incoming ? i : 0
-                let to = incoming ? 0 : i
-                let limit = group.directPayments
-                    ? direct.first { $0.from == from && $0.to == to }?.amount ?? 0
-                    : min(-balances[from], balances[to])
-                guard limit >= item.amount else { continue }
-                let name = group.members[i].clean.lowercased()
-                results.append(RepaymentMatch(group: group, from: from, to: to, limit: limit,
-                    nameMatch: item.name.clean.lowercased() == name))
-            }
-        }
-        return results.sorted {
-            if $0.nameMatch != $1.nameMatch { return $0.nameMatch }
-            if $0.limit != $1.limit { return $0.limit < $1.limit }
-            return $0.title < $1.title
-        }
-    }
-
-    static func confirm(_ match: RepaymentMatch, for item: Payment, in items: [Payment]) throws {
-        guard repayments(item, groups: [match.group], items: items).contains(where: { $0.id == match.id }) else {
-            throw LedgerError.invalid
-        }
-        item.previousType = item.type
-        item.kind = .settlement
-        item.groupID = match.group.id
-        item.payer = match.from
-        item.receiver = match.to
-    }
-
-    static func unlink(_ item: Payment, in items: [Payment]) {
+    static func unlink<P: ReconcilablePayment>(_ item: P, in items: [P]) {
         if item.kind == .settlement && item.previousType != nil {
             item.groupID = nil
             item.payer = 0

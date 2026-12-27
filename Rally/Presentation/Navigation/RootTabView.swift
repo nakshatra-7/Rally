@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 extension EnvironmentValues {
-    @Entry var returnBook = ReturnBook([])
+    @Entry var returnBook = ReturnBook([Payment]())
 }
 
 struct RootTabView: View {
