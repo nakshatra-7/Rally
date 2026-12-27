@@ -16,4 +16,3 @@ build/
 *backup*.json
 *.pdf
 !Docs/Examples/sample-monthly-summary.pdf
-!output/pdf/sample-monthly-summary.pdf
