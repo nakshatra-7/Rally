@@ -1,0 +1,67 @@
+<div id="flat-settle-demo">
+  <div class="viz-controls">
+    <label class="form-label">Dinner participants
+      <select class="form-select" id="diners">
+        <option value="all">All three</option>
+        <option value="two">Only Asha and Ravi</option>
+      </select>
+    </label>
+    <label class="form-label">Repayment method
+      <select class="form-select" id="method">
+        <option value="net">Simplified for the flat</option>
+        <option value="direct">Direct between pairs</option>
+      </select>
+    </label>
+  </div>
+  <table class="table table-sm tabular-nums" aria-label="Flat expenses in rupees and each person's balance">
+    <thead><tr><th>Paid by</th><th class="text-end">Paid</th><th class="text-end">Share</th><th class="text-end">Balance</th></tr></thead>
+    <tbody id="people"></tbody>
+  </table>
+  <div aria-live="polite">
+    <h3 id="payments"></h3>
+    <div id="transfers" class="tabular-nums"></div>
+  </div>
+</div>
+<style>
+  #flat-settle-demo {display:grid;gap:var(--font-size-base)}
+  #flat-settle-demo #transfers>div {display:flex;justify-content:space-between;margin-top:calc(.5 * var(--font-size-base))}
+</style>
+<script>
+(()=>{
+  const root=document.getElementById('flat-settle-demo');
+  const get=id=>root.querySelector('#'+id);
+  const diners=get('diners'),method=get('method');
+  const names=['You','Asha','Ravi'],bills=['Groceries','Electricity','Dinner'],paid=[1200,900,600];
+  const rupees=n=>'₹'+n.toLocaleString('en-IN');
+  function draw(){
+    const parts=[[400,400,400],[300,300,300],diners.value==='all'?[200,200,200]:[0,300,300]];
+    const share=names.map((_,i)=>parts.reduce((s,row)=>s+row[i],0));
+    const net=paid.map((n,i)=>n-share[i]);
+    get('people').innerHTML=names.map((name,i)=>'<tr><td>'+name+'<div class="text-small text-muted">'+bills[i]+'</div></td><td class="text-end">'+rupees(paid[i])+'</td><td class="text-end">'+rupees(share[i])+'</td><td class="text-end">'+(net[i]===0?'Even':(net[i]>0?'Get ':'Pay ')+rupees(Math.abs(net[i])))+'</td></tr>').join('');
+    const moves=[];
+    if(method.value==='direct'){
+      for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
+        const d=parts[i][j]-parts[j][i];
+        if(d!==0)moves.push(d>0?[j,i,d]:[i,j,-d]);
+      }
+    }else{
+      while(Math.min(...net)<0){
+        const from=net.indexOf(Math.min(...net)),to=net.indexOf(Math.max(...net));
+        const amt=Math.min(-net[from],net[to]);
+        moves.push([from,to,amt]);net[from]+=amt;net[to]-=amt;
+      }
+    }
+    get('payments').textContent=moves.length+(moves.length===1?' transfer':' transfers');
+    get('transfers').innerHTML=moves.map(([i,j,n])=>'<div><span>'+names[i]+' → '+(j===0?'you':names[j])+'</span><span>'+rupees(n)+'</span></div>').join('');
+  }
+  function restore(state){
+    const s=state?.modelContent;
+    diners.value=s?.diners==='two'?'two':'all';
+    method.value=s?.method==='direct'?'direct':'net';
+    draw();
+  }
+  restore(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals && 'widgetState' in e.detail.globals)restore(e.detail.globals.widgetState)});
+  root.addEventListener('change',()=>{draw();window.openai?.setWidgetState?.({modelContent:{diners:diners.value,method:method.value},privateContent:null}).catch(()=>{})});
+})();
+</script>
