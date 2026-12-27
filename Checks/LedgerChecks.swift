@@ -25,7 +25,7 @@ struct LedgerChecks {
         _ = try Ledger.capture(alert.replacingOccurrences(of: "rajesh@", with: "another@"), source: "SMS", in: context)
         let other = try entries().first { $0.payeeID == "another@upi" }
         precondition(other?.category == Category.unknown)
-        let card = try BankAlert.parse("INR 1,200.00 spent on HDFC Bank Credit Card XX1234 at BLINKIT on 19-12-26")
+        let card = try BankAlert.parse("INR 1,200.00 spent on HDFC Bank Credit Card XX1234 at BLINKIT on 19-12-26").makePayment()
         precondition(card.wallet == "Card ••1234" && card.category == "Groceries" && card.amount == 120000)
         for ignored in ["OTP 444444 for payment of INR 250", "Payment failed Rs.250 debited", "Your balance is INR 4500"] {
             precondition((try? BankAlert.parse(ignored)) == nil)

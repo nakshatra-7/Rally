@@ -35,22 +35,6 @@ enum SpendingAxis: String, CaseIterable, Identifiable {
     }
 }
 
-struct PurchaseStats {
-    let total: Paise
-    let count: Int
-
-    init(_ items: [Payment], axis: SpendingAxis, month: Month, portion: ((Payment) -> Paise)? = nil) {
-        let amounts = items.map { portion?($0) ?? axis.value($0, in: month) }.filter { $0 > 0 }
-        total = amounts.reduce(0, +)
-        count = amounts.count
-    }
-
-    var average: Paise { count == 0 ? 0 : (total + Int64(count / 2)) / Int64(count) }
-    var description: String {
-        count == 0 ? "No purchases" : "\(count) \(count == 1 ? "purchase" : "purchases") averaging \(average.money)"
-    }
-}
-
 struct SpendingRow: Identifiable {
     let id: String
     let title: String
@@ -60,15 +44,8 @@ struct SpendingRow: Identifiable {
     let before: PurchaseStats
     var delta: Paise { now.total - before.total }
 
-    // Hold the earlier average constant, then attribute the rest to a change in ticket size.
-    // Round one component only, so the two effects always add back to the exact change.
     var effects: (frequency: Paise, average: Paise)? {
-        guard before.count > 0, now.count > 0 else { return nil }
-        let count = Paise(before.count)
-        let product = before.total.multipliedFullWidth(by: Paise(now.count))
-        let (quotient, remainder) = count.dividingFullWidth(product)
-        let expected = quotient + (2 * remainder >= count ? 1 : 0)
-        return (expected - before.total, now.total - expected)
+        SpendingChange.effects(before: before, now: now)
     }
 
     var explanation: String? {

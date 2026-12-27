@@ -1,83 +1,9 @@
 import Foundation
 
-// Recompute from links, so a late return or an unlink also updates the original month.
-struct ReturnBook {
-    private var totals: [UUID: Paise] = [:]
-
-    init(_ items: [Payment]) {
-        for item in items where item.kind.isReturn && !item.possibleDuplicate {
-            if let id = item.originalID { totals[id, default: 0] += item.amount }
-        }
-    }
-
-    func returned(_ item: Payment) -> Paise { totals[item.id, default: 0] }
-    func outstanding(_ item: Payment) -> Paise { max(0, item.amount - returned(item)) }
-
-    // Scale cumulative boundaries in integer paise. The unshared portion comes last.
-    // Full-width multiplication also covers purchases near the input limit.
-    func shares(_ item: Payment) -> [Paise] {
-        guard returned(item) > 0, item.amount > 0 else { return item.shares }
-        let remaining = outstanding(item)
-        var gross: Paise = 0
-        var net: Paise = 0
-        return item.shares.map { share in
-            gross += share
-            let boundary = item.amount.dividingFullWidth(gross.multipliedFullWidth(by: remaining)).quotient
-            defer { net = boundary }
-            return boundary - net
-        }
-    }
-
-    // A linked credit came back to the owner's wallet. Other contributors' cash stays paid.
-    func funding(_ item: Payment, shares: [Paise]) -> [Paise] {
-        if var paid = item.contributions, !paid.isEmpty {
-            paid[0] -= returned(item)
-            return paid
-        }
-        var paid = Array(repeating: Paise(0), count: max(shares.count, item.payer + 1))
-        paid[item.payer] = shares.reduce(0, +)
-        return paid
-    }
-
-    func needsReview(_ item: Payment) -> Bool {
-        item.needsAttention && (item.kind != .purchase || outstanding(item) > 0)
-    }
-
-    func cost(_ item: Payment) -> Paise {
-        guard item.kind == .purchase, !item.possibleDuplicate else { return 0 }
-        let parts = shares(item)
-        return (item.payer == 0 ? outstanding(item) - parts.reduce(0, +) : 0) + (parts.first ?? 0)
-    }
-}
-
-extension Payment {
-    // The bank event stays stable even when a user reclassifies the entry.
-    var event: Kind { (alertType ?? previousType).flatMap(Kind.init(rawValue:)) ?? kind }
-    var isCredit: Bool { event == .credit || event.isReturn }
-    var isDebit: Bool { [.purchase, .unclear, .transfer].contains(event) }
+extension Payment: MatchablePayment {
+    var linkedAccountID: UUID? { account?.id }
     var freeToMatch: Bool {
         !possibleDuplicate && groupID == nil && originalID == nil && peerID == nil
-    }
-
-    func compatible(with other: Payment, accountID: UUID?) -> Bool {
-        guard id != other.id, (importedAmount ?? amount) == other.amount,
-              event == other.event || (isDebit && other.isDebit) || (isCredit && other.isCredit),
-              wallet.isEmpty || other.wallet.isEmpty || wallet == other.wallet || (accountID != nil && account?.id == accountID),
-              account == nil || accountID == nil || account?.id == accountID,
-              payeeID.isEmpty || other.payeeID.isEmpty || payeeID == other.payeeID,
-              originalReference.isEmpty || other.originalReference.isEmpty || originalReference == other.originalReference,
-              orderID.isEmpty || other.orderID.isEmpty || orderID == other.orderID else { return false }
-        return reference.isEmpty || other.reference.isEmpty || reference == other.reference
-    }
-
-    func resembles(_ other: Payment) -> Bool {
-        let sameParty = name.lowercased() == other.name.lowercased() || (!payeeID.isEmpty && payeeID == other.payeeID)
-            || (!orderID.isEmpty && orderID == other.orderID)
-            || (!originalReference.isEmpty && originalReference == other.originalReference)
-        let gap = abs(date.timeIntervalSince(other.date))
-        let precise = Month.calendar.startOfDay(for: date) != date && Month.calendar.startOfDay(for: other.date) != other.date
-        let arrivalGap = abs((recordedAt ?? date).timeIntervalSince(other.recordedAt ?? other.date))
-        return sameParty && ((precise && gap < 300) || (gap < 86400 && arrivalGap < 300))
     }
 }
 
