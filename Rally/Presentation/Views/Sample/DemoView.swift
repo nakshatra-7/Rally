@@ -12,7 +12,7 @@ struct DemoView: View {
                 Spacer()
                 Button("Exit demo") { close() }
             }.padding(.horizontal).padding(.top)
-            if let store { RallyTabs(demo: true).modelContainer(store) }
+            if let store { RootTabView(demo: true).modelContainer(store) }
             else if let failure { Text(failure) }
             else { ProgressView() }
         }.task {

@@ -1,93 +1,7 @@
 import SwiftUI
 import SwiftData
-import LocalAuthentication
 import UserNotifications
 import UniformTypeIdentifiers
-
-enum WalletNotifications {
-    static func review() {
-        guard UserDefaults.standard.bool(forKey: "reviewNotices") else { return }
-        let content = UNMutableNotificationContent()
-        content.title = "Rally"
-        content.body = "A payment needs review."
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "wallet.review", content: content, trigger: nil))
-    }
-
-    @MainActor static func refresh(_ context: ModelContext) {
-        guard context.container === Ledger.container else { return }
-        let center = UNUserNotificationCenter.current()
-        guard let records = try? context.fetch(FetchDescriptor<WalletRecord>()),
-              let items = try? context.fetch(FetchDescriptor<Payment>()) else { return }
-        center.removeAllPendingNotificationRequests()
-        guard UserDefaults.standard.bool(forKey: "planNotices") else { return }
-        var scheduled = 0
-        for offset in 0...11 {
-            let date = SpendingReport.offset(.now, by: offset)
-            for entry in records where entry.plan?.recurring == true && entry.plan?.reminder == true && !entry.resolved {
-                guard scheduled < 60, entry.occurrence(date, items: items, records: records) == nil else { continue }
-                let calendar = Month.calendar
-                let when = calendar.date(byAdding: .hour, value: 9, to: entry.due(date))!
-                guard when > Date.now else { continue }
-                let content = UNMutableNotificationContent()
-                content.title = "Rally"
-                content.body = "An expected payment is due. Check your recurring payments."
-                let parts = calendar.dateComponents([.year, .month, .day, .hour, .timeZone], from: when)
-                let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-                center.add(UNNotificationRequest(identifier: "\(entry.id)-\(when.timeIntervalSince1970)", content: content, trigger: trigger))
-                scheduled += 1
-            }
-        }
-    }
-}
-
-struct PrivateRally: View {
-    @Environment(\.scenePhase) private var phase
-    @Environment(\.modelContext) private var context
-    @AppStorage("walletLock") private var enabled = false
-    @State private var unlocked = false
-    @State private var authenticating = false
-    @State private var issue: String?
-    @State private var generation = UUID()
-
-    var body: some View {
-        ZStack {
-            if !enabled || unlocked {
-                RallyTabs().id(generation)
-            } else {
-                VStack(spacing: 20) {
-                    Image(systemName: "lock.shield.fill").font(.largeTitle).foregroundStyle(Color.jade)
-                    Button("Unlock Rally") { authenticate() }.buttonStyle(.borderedProminent)
-                    if let issue { Text(issue).font(.caption) }
-                }.padding()
-            }
-            if phase != .active && enabled { Color(uiColor: .systemBackground).ignoresSafeArea() }
-        }
-        .task { WalletNotifications.refresh(context); authenticate() }
-        .onChange(of: phase) { _, value in
-            if value == .background { unlocked = false }
-            if value == .active { authenticate() }
-        }
-        .onChange(of: enabled) { _, value in unlocked = value }
-        .onReceive(NotificationCenter.default.publisher(for: .walletReload)) { _ in generation = UUID() }
-    }
-
-    private func authenticate() {
-        guard enabled && !unlocked && !authenticating else { return }
-        authenticating = true
-        Task {
-            defer { authenticating = false }
-            do {
-                let result = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Rally")
-                unlocked = result && phase != .background
-                issue = nil
-            } catch { issue = "Use Face ID or your device passcode to unlock." }
-        }
-    }
-}
-
-extension Notification.Name {
-    static let walletReload = Notification.Name("RallyReload")
-}
 
 private struct WalletFile: FileDocument {
     static var readableContentTypes: [UTType] { [.json, .commaSeparatedText] }
@@ -126,7 +40,7 @@ struct RallySettings: View {
                 Toggle("Lock when closed", isOn: Binding(get: { lock }, set: { enabled in
                     Task {
                         do {
-                            if try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Change your wallet lock") {
+                            if try await DeviceAuthentication.verify(reason: "Change your wallet lock") {
                                 lock = enabled
                             }
                         } catch { issue = error.localizedDescription }
